@@ -11,14 +11,25 @@ namespace OtimizadorJogos.App;
 
 public partial class App : Application
 {
+    private readonly LogArquivo _log = new();
+
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        DispatcherUnhandledException += (_, args) =>
+        {
+            _log.Registrar("Erro não tratado: " + args.Exception);
+            MessageBox.Show(
+                "Ocorreu um erro inesperado: " + args.Exception.Message +
+                "\n\nOs detalhes foram gravados no arquivo de log. Se algo foi aplicado, use \"Reverter tudo\" para desfazer.",
+                "Otimizador de Jogos", MessageBoxButton.OK, MessageBoxImage.Error);
+            args.Handled = true;
+        };
         try
         {
             var soLer = e.Args.Contains("--so-ler", StringComparer.OrdinalIgnoreCase);
 
-            var log = new LogArquivo();
+            var log = _log;
             var reg = new RegistroWindows();
             var cmd = new ComandoWindows();
             var servicos = new ServicosWindows(reg);
@@ -57,6 +68,7 @@ public partial class App : Application
         }
         catch (Exception ex)
         {
+            _log.Registrar("Falha ao iniciar: " + ex);
             MessageBox.Show("Falha ao iniciar: " + ex.Message, "Otimizador de Jogos", MessageBoxButton.OK, MessageBoxImage.Error);
             Shutdown(1);
         }
