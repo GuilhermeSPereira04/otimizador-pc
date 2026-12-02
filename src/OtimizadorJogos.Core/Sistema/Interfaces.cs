@@ -32,3 +32,11 @@ public interface ILog
 {
     void Registrar(string linha);
 }
+
+public interface IPontoRestauracao
+{
+    bool ProtecaoLigada();
+    void LigarProtecao();
+    /// <summary>Verdadeiro só se o número de pontos de restauração aumentou.</summary>
+    bool Criar(string descricao);
+}
