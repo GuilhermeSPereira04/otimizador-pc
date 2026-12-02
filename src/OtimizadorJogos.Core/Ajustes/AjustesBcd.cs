@@ -11,7 +11,7 @@ public static class AjustesBcd
             "Desliga o hipervisor na inicialização, o que tira a camada de virtualização de baixo do jogo. Ganho: de 5% a 10% de FPS e menos latência em alguns PCs. Risco: quebra recursos que dependem de virtualização; exige reiniciar.",
             Nivel.Agressivo, "hypervisorlaunchtype", "Off", null,
             hw => hw.VanguardInstalado
-                ? "Quebra WSL2, Docker, Sandbox e emuladores Android. Valorant: o Vanguard pode exigir o hipervisor em alguns PCs; se aparecer erro VAN, religue este ajuste e reinicie."
+                ? "Quebra WSL2, Docker, Sandbox e emuladores Android. Valorant: se aparecer VAN: Restriction, religue este ajuste e reinicie."
                 : "Quebra WSL2, Docker, Sandbox e emuladores Android."),
 
         new AjusteBcd(cmd, "relogio-padrao", "Relógio do sistema no padrão",

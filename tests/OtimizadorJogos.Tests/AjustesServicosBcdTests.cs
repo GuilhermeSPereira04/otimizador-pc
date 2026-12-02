@@ -85,8 +85,9 @@ public class AjustesServicosBcdTests
         var sem = a.Aviso(Hw(vanguard: false));
         var com = a.Aviso(Hw(vanguard: true));
         Assert.Equal("Quebra WSL2, Docker, Sandbox e emuladores Android.", sem);
-        Assert.StartsWith(sem!, com);
-        Assert.Contains("Valorant", com);
+        Assert.Equal(
+            "Quebra WSL2, Docker, Sandbox e emuladores Android. Valorant: se aparecer VAN: Restriction, religue este ajuste e reinicie.",
+            com);
     }
 
     [Fact]
