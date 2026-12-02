@@ -5,12 +5,14 @@ namespace OtimizadorJogos.Core.ViewModels;
 public class ItemAjusteViewModel : INotifyPropertyChanged
 {
     private bool _ligado;
+    private readonly bool _somenteLeitura;
 
-    public ItemAjusteViewModel(IAjuste ajuste, bool noSistema, string? aviso)
+    public ItemAjusteViewModel(IAjuste ajuste, bool noSistema, string? aviso, bool somenteLeitura = false)
     {
         Ajuste = ajuste;
         NoSistema = noSistema;
         Aviso = aviso;
+        _somenteLeitura = somenteLeitura;
         _ligado = noSistema;
     }
 
@@ -25,7 +27,7 @@ public class ItemAjusteViewModel : INotifyPropertyChanged
         get => _ligado;
         set
         {
-            if (_ligado == value) return;
+            if (_somenteLeitura || _ligado == value) return;
             _ligado = value;
             PropertyChanged?.Invoke(this, new(nameof(Ligado)));
             PropertyChanged?.Invoke(this, new(nameof(Pendente)));

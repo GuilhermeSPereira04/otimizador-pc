@@ -30,7 +30,7 @@ public class PrincipalViewModel : INotifyPropertyChanged
 
         AplicarCmd = new Comando(Aplicar, () => !SoLer);
         ReverterTudoCmd = new Comando(ReverterTudo, () => !SoLer);
-        CriarPontoCmd = new Comando(CriarPontoManual);
+        CriarPontoCmd = new Comando(CriarPontoManual, () => !SoLer);
         LimparTempCmd = new Comando(LimparTemp, () => !SoLer);
 
         Recarregar();
@@ -74,17 +74,20 @@ public class PrincipalViewModel : INotifyPropertyChanged
         Inicializacao.Clear();
         foreach (var e in _motor.Ler())
         {
-            var item = new ItemAjusteViewModel(e.Ajuste, e.Aplicado, e.Ajuste.Aviso(_hw));
+            var item = new ItemAjusteViewModel(e.Ajuste, e.Aplicado, e.Ajuste.Aviso(_hw), SoLer);
             item.PropertyChanged += (_, _) => AtualizarPendentes();
             var destino = e.Ajuste.Id.StartsWith("inic:", StringComparison.Ordinal) ? Inicializacao
                 : e.Ajuste.Nivel == Nivel.Agressivo ? Agressivos : Seguros;
             destino.Add(item);
         }
         AtualizarPendentes();
+        AtualizarTextoUltimoPonto();
+    }
+
+    private void AtualizarTextoUltimoPonto() =>
         TextoUltimoPonto = _ponto.UltimoPonto is { } p
             ? "Último ponto de restauração: " + p.LocalDateTime.ToString("dd/MM/yyyy HH:mm", CultureInfo.InvariantCulture)
             : "Nenhum ponto de restauração criado pelo app.";
-    }
 
     private void AtualizarPendentes()
     {
@@ -160,7 +163,7 @@ public class PrincipalViewModel : INotifyPropertyChanged
     {
         if (TentarCriarPonto(out var motivo)) _dlg.Informar("Ponto de restauração criado.");
         else _dlg.Informar("Ponto não criado: " + motivo);
-        Recarregar();
+        AtualizarTextoUltimoPonto();
     }
 
     private void ReverterTudo()
@@ -174,8 +177,15 @@ public class PrincipalViewModel : INotifyPropertyChanged
 
     private void LimparTemp()
     {
-        var bytes = _limpar();
-        _dlg.Informar($"Liberados {bytes / (1024.0 * 1024.0):0.0} MB de arquivos temporários.");
+        try
+        {
+            var bytes = _limpar();
+            _dlg.Informar($"Liberados {bytes / (1024.0 * 1024.0):0.0} MB de arquivos temporários.");
+        }
+        catch (Exception ex)
+        {
+            _dlg.Informar("Não foi possível limpar os temporários: " + ex.Message);
+        }
     }
 
     private void Relatar(ResultadoAplicacao r)

@@ -183,7 +183,7 @@ public class PrincipalViewModelTests : IDisposable
         Assert.False(vm.AplicarCmd.CanExecute(null));
         Assert.False(vm.ReverterTudoCmd.CanExecute(null));
         Assert.False(vm.LimparTempCmd.CanExecute(null));
-        Assert.True(vm.CriarPontoCmd.CanExecute(null));
+        Assert.False(vm.CriarPontoCmd.CanExecute(null));
     }
 
     [Fact]
@@ -193,5 +193,25 @@ public class PrincipalViewModelTests : IDisposable
         vm.Seguros[0].Ligado = true;
         vm.Seguros[1].Ligado = true;
         Assert.Equal("2 mudanças pendentes · 1 pede(m) reinício", vm.TextoPendentes);
+    }
+
+    [Fact]
+    public void SoLer_InterruptoresNaoMudam()
+    {
+        var vm = Vm(true, new AjusteFake("a"));
+        vm.Seguros[0].Ligado = true;
+        Assert.False(vm.Seguros[0].Ligado);
+        Assert.StartsWith("0 mudanças pendentes", vm.TextoPendentes);
+    }
+
+    [Fact]
+    public void CriarPonto_MantemPendentes()
+    {
+        var vm = Vm(false, new AjusteFake("a"));
+        vm.Seguros[0].Ligado = true;
+        vm.CriarPontoCmd.Execute(null);
+        Assert.Equal(1, _sis.Criacoes);
+        Assert.True(vm.Seguros[0].Pendente);
+        Assert.StartsWith("1 mudanças pendentes", vm.TextoPendentes);
     }
 }
