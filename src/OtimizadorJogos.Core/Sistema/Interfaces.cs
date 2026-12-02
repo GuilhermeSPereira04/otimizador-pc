@@ -1,4 +1,4 @@
-namespace OtimizadorJogos.Sistema;
+namespace OtimizadorJogos.Core.Sistema;
 
 public record ResultadoComando(int Codigo, string Saida);
 
