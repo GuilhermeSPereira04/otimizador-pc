@@ -1,0 +1,13 @@
+GUID do Esquema de Energia: 8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c  (Alto desempenho)
+  Alias GUID: SCHEME_MIN
+  GUID de Subgrupos: 54533251-82be-4824-96c1-47b60b740d00  (Gerenciamento de energia do processador)
+    Alias GUID: SUB_PROCESSOR
+    GUID de Configuração de Energia: 0cc5b647-c1df-4637-891a-dec35c318583  (Núcleos mínimos de estacionamento do núcleo de desempenho do processador)
+      Alias GUID: CPMINCORES
+      Configuração Mínima Possível: 0x00000000
+      Configuração Máxima Possível: 0x00000064
+      Incremento de Configurações Possíveis: 0x00000001
+      Unidades de Configurações Possíveis: %
+    Índice de Configurações de Correntes Alternadas Atuais: 0x00000064
+    Índice de Configurações de Correntes Contínuas Atuais: 0x00000064
+
