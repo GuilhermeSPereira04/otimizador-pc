@@ -51,3 +51,13 @@ public class DeteccaoTests
         Assert.NotNull(d.MemoriaMhzNominal);
     }
 }
+
+public class NvidiaEstruturaTests
+{
+    [Fact]
+    public void Setting_TemTamanhoEVersaoDoNvapi()
+    {
+        Assert.Equal(12320, NvidiaWindows.TamanhoSetting);
+        Assert.Equal(0x13020u, NvidiaWindows.VersaoSetting);
+    }
+}

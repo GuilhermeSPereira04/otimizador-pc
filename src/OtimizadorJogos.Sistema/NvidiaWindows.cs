@@ -15,14 +15,16 @@ public class NvidiaWindows : INvidia
     private const uint IdDestruirSessao = 0xDAD9CFF8;
     private const uint IdCarregar = 0x375DBD6B;
     private const uint IdSalvar = 0xFCBC7E14;
-    private const uint IdPerfilGlobal = 0x617BFF9F;
+    private const uint IdPerfilBase = 0xDA8466A0; // NvAPI_DRS_GetBaseProfile
     private const uint IdLerSetting = 0x73BF8338;
     private const uint IdGravarSetting = 0x577DD202;
     private const uint IdRestaurarSetting = 0x53F0381E;
 
-    // NVDRS_SETTING_V1: version(4) nome(4096) id(4) tipo(4) local(4) predef?(4) predefValido(4) predef(4100) atual(4100)
-    private const int TamanhoSetting = 8320;
-    private const int OffId = 4100, OffTipo = 4104, OffAtual = 8220;
+    // NVDRS_SETTING_V1: version(4) nome(4096) id, tipo, local, isCurrentPredefined, isPredefinedValid (5x4) predef(4100) atual(4100)
+    private const int TamanhoUniao = 4100;
+    internal const int TamanhoSetting = 4 + 4096 + 5 * 4 + TamanhoUniao + TamanhoUniao; // 12320
+    internal const uint VersaoSetting = TamanhoSetting | (1 << 16); // 0x13020
+    private const int OffId = 4100, OffTipo = 4104, OffAtual = 4 + 4096 + 5 * 4 + TamanhoUniao; // 8220
     private const int SettingNaoEncontrado = -160;
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)] private delegate IntPtr QueryInterfaceFn(uint id);
@@ -30,7 +32,7 @@ public class NvidiaWindows : INvidia
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)] private delegate int SessaoFn(ref IntPtr sessao);
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)] private delegate int SessaoSimplesFn(IntPtr sessao);
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)] private delegate int PerfilFn(IntPtr sessao, ref IntPtr perfil);
-    [UnmanagedFunctionPointer(CallingConvention.Cdecl)] private delegate int LerFn(IntPtr sessao, IntPtr perfil, uint id, IntPtr setting, IntPtr offset);
+    [UnmanagedFunctionPointer(CallingConvention.Cdecl)] private delegate int LerFn(IntPtr sessao, IntPtr perfil, uint id, IntPtr setting);
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)] private delegate int GravarFn(IntPtr sessao, IntPtr perfil, IntPtr setting);
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)] private delegate int RestaurarFn(IntPtr sessao, IntPtr perfil, uint id);
 
@@ -38,7 +40,7 @@ public class NvidiaWindows : INvidia
     private readonly bool _disponivel;
     private readonly SessaoFn? _criar;
     private readonly SessaoSimplesFn? _destruir, _carregar, _salvar;
-    private readonly PerfilFn? _perfilGlobal;
+    private readonly PerfilFn? _perfilBase;
     private readonly LerFn? _ler;
     private readonly GravarFn? _gravar;
     private readonly RestaurarFn? _restaurar;
@@ -63,13 +65,13 @@ public class NvidiaWindows : INvidia
             _destruir = Obter<SessaoSimplesFn>(IdDestruirSessao);
             _carregar = Obter<SessaoSimplesFn>(IdCarregar);
             _salvar = Obter<SessaoSimplesFn>(IdSalvar);
-            _perfilGlobal = Obter<PerfilFn>(IdPerfilGlobal);
+            _perfilBase = Obter<PerfilFn>(IdPerfilBase);
             _ler = Obter<LerFn>(IdLerSetting);
             _gravar = Obter<GravarFn>(IdGravarSetting);
             _restaurar = Obter<RestaurarFn>(IdRestaurarSetting);
 
             if (init is null || _criar is null || _destruir is null || _carregar is null || _salvar is null
-                || _perfilGlobal is null || _ler is null || _gravar is null || _restaurar is null) return;
+                || _perfilBase is null || _ler is null || _gravar is null || _restaurar is null) return;
             _disponivel = init() == 0;
         }
         catch (Exception e)
@@ -89,7 +91,7 @@ public class NvidiaWindows : INvidia
         {
             Verificar(_carregar!(sessao), "carregar configurações");
             IntPtr perfil = IntPtr.Zero;
-            Verificar(_perfilGlobal!(sessao, ref perfil), "perfil global");
+            Verificar(_perfilBase!(sessao, ref perfil), "perfil base");
             var r = acao(sessao, perfil);
             if (salvar) Verificar(_salvar!(sessao), "salvar");
             return r;
@@ -106,7 +108,7 @@ public class NvidiaWindows : INvidia
     {
         var p = Marshal.AllocHGlobal(TamanhoSetting);
         for (var i = 0; i < TamanhoSetting; i += 4) Marshal.WriteInt32(p, i, 0);
-        Marshal.WriteInt32(p, 0, TamanhoSetting | (1 << 16)); // versão 1
+        Marshal.WriteInt32(p, 0, unchecked((int)VersaoSetting)); // versão 1
         Marshal.WriteInt32(p, OffId, unchecked((int)id));
         return p;
     }
@@ -121,7 +123,7 @@ public class NvidiaWindows : INvidia
                 var set = NovoSetting(settingId);
                 try
                 {
-                    var st = _ler!(s, perfil, settingId, set, IntPtr.Zero);
+                    var st = _ler!(s, perfil, settingId, set);
                     if (st == SettingNaoEncontrado) return null;
                     Verificar(st, "ler configuração");
                     return unchecked((uint)Marshal.ReadInt32(set, OffAtual));
