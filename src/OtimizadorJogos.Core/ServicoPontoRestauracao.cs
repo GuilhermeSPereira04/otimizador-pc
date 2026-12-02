@@ -14,10 +14,12 @@ public class ServicoPontoRestauracao(IPontoRestauracao sistema, IRegistro reg, A
 
     public ResultadoPonto Criar(bool ligarProtecaoSeNecessario)
     {
+        var jaLigou = false;
         if (!sistema.ProtecaoLigada())
         {
             if (!ligarProtecaoSeNecessario) return ResultadoPonto.ProtecaoDesligada;
-            sistema.LigarProtecao();
+            if (!TentarLigar()) return ResultadoPonto.NaoCriado;
+            jaLigou = true;
         }
 
         var agora = relogio.Agora;
@@ -30,6 +32,9 @@ public class ServicoPontoRestauracao(IPontoRestauracao sistema, IRegistro reg, A
         {
             reg.Gravar(ChaveFrequencia, NomeFrequencia, "dword:0");
             criado = sistema.Criar(descricao);
+            // Se a proteção estava desligada sem que a detecção percebesse, ligar (idempotente) e tentar de novo uma vez.
+            if (!criado && ligarProtecaoSeNecessario && !jaLigou && TentarLigar())
+                criado = sistema.Criar(descricao);
         }
         finally
         {
@@ -41,5 +46,11 @@ public class ServicoPontoRestauracao(IPontoRestauracao sistema, IRegistro reg, A
         armazem.UltimoPonto = agora;
         armazem.Salvar();
         return ResultadoPonto.Criado;
+    }
+
+    private bool TentarLigar()
+    {
+        try { sistema.LigarProtecao(); return true; }
+        catch (Exception) { return false; }
     }
 }

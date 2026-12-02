@@ -30,12 +30,13 @@ public class ServicoPontoRestauracaoTests : IDisposable
         public bool Ligada { get; set; } = true;
         public bool Resultado { get; set; } = true;
         public Exception? Excecao { get; set; }
+        public Exception? ExcecaoAoLigar { get; set; }
         public int LigarChamadas { get; private set; }
         public List<string> Descricoes { get; } = new();
         public Action? AoCriar { get; set; }
 
         public bool ProtecaoLigada() => Ligada;
-        public void LigarProtecao() { LigarChamadas++; Ligada = true; }
+        public void LigarProtecao() { LigarChamadas++; if (ExcecaoAoLigar != null) throw ExcecaoAoLigar; Ligada = true; }
         public bool Criar(string descricao)
         {
             Descricoes.Add(descricao);
@@ -120,5 +121,33 @@ public class ServicoPontoRestauracaoTests : IDisposable
     {
         Servico().Criar(false);
         Assert.Equal("Otimizador de Jogos — antes de 02/12/2026 14:02", _sis.Descricoes[0]);
+    }
+
+    [Fact]
+    public void CriarFalha_ComPermissao_LigaProtecaoETentaDeNovoUmaVez()
+    {
+        var chamadas = 0;
+        _sis.AoCriar = () => { chamadas++; _sis.Resultado = chamadas > 1; };
+        Assert.Equal(ResultadoPonto.Criado, Servico().Criar(true));
+        Assert.Equal(1, _sis.LigarChamadas);
+        Assert.Equal(2, chamadas);
+    }
+
+    [Fact]
+    public void CriarFalha_SemPermissao_NaoLigaNemRepete()
+    {
+        _sis.Resultado = false;
+        Assert.Equal(ResultadoPonto.NaoCriado, Servico().Criar(false));
+        Assert.Equal(0, _sis.LigarChamadas);
+        Assert.Single(_sis.Descricoes);
+    }
+
+    [Fact]
+    public void LigarProtecaoFalha_RetornaNaoCriado()
+    {
+        _sis.Ligada = false;
+        _sis.ExcecaoAoLigar = new InvalidOperationException("código 5");
+        Assert.Equal(ResultadoPonto.NaoCriado, Servico().Criar(true));
+        Assert.Empty(_sis.Descricoes);
     }
 }
