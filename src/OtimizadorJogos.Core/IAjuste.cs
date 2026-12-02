@@ -16,6 +16,15 @@ public interface IAjuste
     void Gravar(IReadOnlyDictionary<string, string?> valores);
 }
 
+/// <summary>
+/// Ajuste cujo alvo depende de contexto (adaptador, plano de energia). Ao desfazer, o motor pede a leitura
+/// do alvo registrado no backup, e não do que estiver ativo agora. Lança <see cref="AlvoAusenteException"/> se o alvo sumiu.
+/// </summary>
+public interface IAjusteContextual
+{
+    IReadOnlyDictionary<string, string?> LerValoresPara(IReadOnlyDictionary<string, string?> referencia);
+}
+
 public abstract class AjusteBase : IAjuste
 {
     public abstract string Id { get; }

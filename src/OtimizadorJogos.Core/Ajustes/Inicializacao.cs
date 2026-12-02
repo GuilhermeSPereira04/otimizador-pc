@@ -37,8 +37,11 @@ public class AjusteInicializacao(IRegistro reg, IRelogio relogio, string local, 
     public override IReadOnlyDictionary<string, string?> LerValores() =>
         Valores.De((Chave, reg.Ler(chaveAprovado, entrada)));
 
+    private IReadOnlyDictionary<string, string?>? _otimizados;
+
+    /// <summary>Calculado uma vez por instância: o FILETIME gravado e o guardado como "aplicado" precisam ser idênticos.</summary>
     public override IReadOnlyDictionary<string, string?> ValoresOtimizados =>
-        Valores.De((Chave, "bin:03000000" + Convert.ToHexString(BitConverter.GetBytes(relogio.Agora.ToFileTime())).ToLowerInvariant()));
+        _otimizados ??= Valores.De((Chave, "bin:03000000" + Convert.ToHexString(BitConverter.GetBytes(relogio.Agora.ToFileTime())).ToLowerInvariant()));
 
     public override IReadOnlyDictionary<string, string?> ValoresPadraoWindows => Valores.De((Chave, Padrao));
 

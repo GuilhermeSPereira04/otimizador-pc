@@ -97,25 +97,29 @@ public class AjustesEnergiaTests
     [Fact]
     public void ProcMax_LePrimeiroHexComoAC()
     {
-        _cmd.Responde("/qh SCHEME_CURRENT SUB_PROCESSOR PROCTHROTTLEMIN", ComandoFake.Fixture("powercfg-procthrottlemin.txt"))
-            .Responde("/qh SCHEME_CURRENT SUB_PROCESSOR CPMINCORES", ComandoFake.Fixture("powercfg-cpmincores.txt"));
+        _cmd.Responde("/getactivescheme", Ativo(Equilibrado, "Equilibrado"))
+            .Responde($"/qh {Equilibrado} SUB_PROCESSOR PROCTHROTTLEMIN", ComandoFake.Fixture("powercfg-procthrottlemin.txt"))
+            .Responde($"/qh {Equilibrado} SUB_PROCESSOR CPMINCORES", ComandoFake.Fixture("powercfg-cpmincores.txt"));
         var v = Pega("processador-maximo").LerValores();
         // AC = 0x64 (100) e DC = 0x05; os 0x00000000/0x00000064 de mín./máx. vêm antes e não valem.
         Assert.Equal("100", v["procmin"]);
         Assert.Equal("100", v["cpmin"]);
+        Assert.Equal(Equilibrado, v["plano"]);
     }
 
     [Fact]
     public void ProcMax_AcDiferenteDeDc_NaoConfundeComLimites()
     {
-        _cmd.Responde("/qh SCHEME_CURRENT SUB_PROCESSOR PROCTHROTTLEMIN",
+        _cmd.Responde("/getactivescheme", Ativo(Equilibrado, "Equilibrado"))
+            .Responde($"/qh {Equilibrado} SUB_PROCESSOR PROCTHROTTLEMIN",
                 "      Configuração Mínima Possível: 0x00000000\r\n      Configuração Máxima Possível: 0x00000064\r\n" +
                 "      Incremento: 0x00000001\r\n    Índice AC: 0x00000005\r\n    Índice DC: 0x00000064\r\n")
-            .Responde("/qh SCHEME_CURRENT SUB_PROCESSOR CPMINCORES",
+            .Responde($"/qh {Equilibrado} SUB_PROCESSOR CPMINCORES",
                 "      Mín: 0x00000000\r\n      Máx: 0x00000064\r\n    Índice AC: 0x00000000\r\n    Índice DC: 0x00000032\r\n");
         var v = Pega("processador-maximo").LerValores();
         Assert.Equal("5", v["procmin"]);
         Assert.Equal("0", v["cpmin"]);
+        Assert.Equal(Equilibrado, v["plano"]);
     }
 
     [Fact]
@@ -133,7 +137,9 @@ public class AjustesEnergiaTests
     [Fact]
     public void ProcMax_ValoresOtimizadoEPadrao()
     {
+        _cmd.Responde("/getactivescheme", Ativo(Equilibrado, "Equilibrado"));
         var a = Pega("processador-maximo");
+        Assert.Equal(Equilibrado, a.ValoresOtimizados["plano"]);
         Assert.Equal("100", a.ValoresOtimizados["procmin"]);
         Assert.Equal("100", a.ValoresOtimizados["cpmin"]);
         Assert.Equal("5", a.ValoresPadraoWindows["procmin"]);

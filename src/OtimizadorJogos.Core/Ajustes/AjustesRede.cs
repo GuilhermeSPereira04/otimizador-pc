@@ -10,9 +10,18 @@ public static class AjustesRede
     {
         if (adaptador is null) return [];
         var guid = adaptador.InterfaceGuid;
-        var existentes = rede.Existe(guid)
-            ? rede.LerPropriedades(guid).Select(p => p.Palavra).ToHashSet(StringComparer.OrdinalIgnoreCase)
-            : [];
+        HashSet<string> existentes;
+        try
+        {
+            existentes = rede.Existe(guid)
+                ? rede.LerPropriedades(guid).Select(p => p.Palavra).ToHashSet(StringComparer.OrdinalIgnoreCase)
+                : [];
+        }
+        catch (Exception)
+        {
+            // Falha ao consultar a placa (WMI/PowerShell): sem propriedades, só o DNS fica disponível.
+            existentes = [];
+        }
 
         return
         [
@@ -29,11 +38,18 @@ public static class AjustesRede
     }
 
     internal static string Chave(string guid, string sufixo) => $"{guid}|{sufixo}";
+
+    /// <summary>Separa "guid|sufixo". O backup guarda o adaptador na própria chave; é ele que o desfazer usa.</summary>
+    internal static (string Guid, string Sufixo) Separar(string chave)
+    {
+        var i = chave.IndexOf('|');
+        return i < 0 ? (chave, "") : (chave[..i], chave[(i + 1)..]);
+    }
 }
 
 internal sealed class AjusteNic(
     IRede rede, string guid, string id, string nome, string descricao, Nivel nivel,
-    string[] palavras, string otimizado, string padrao) : AjusteBase
+    string[] palavras, string otimizado, string padrao) : AjusteBase, IAjusteContextual
 {
     public override string Id => id;
     public override string Nome => nome;
@@ -56,17 +72,34 @@ internal sealed class AjusteNic(
             atuais.FirstOrDefault(x => string.Equals(x.Palavra, p, StringComparison.OrdinalIgnoreCase))?.Valor)).ToArray());
     }
 
+    public IReadOnlyDictionary<string, string?> LerValoresPara(IReadOnlyDictionary<string, string?> referencia)
+    {
+        var alvos = referencia.Keys.Select(AjustesRede.Separar).ToList();
+        foreach (var g in alvos.Select(a => a.Guid).Distinct())
+            if (!rede.Existe(g)) throw new AdaptadorAusenteException();
+        return Valores.De(alvos.Select(a => (
+            AjustesRede.Chave(a.Guid, a.Sufixo),
+            rede.LerPropriedades(a.Guid)
+                .FirstOrDefault(x => string.Equals(x.Palavra, a.Sufixo, StringComparison.OrdinalIgnoreCase))?.Valor)).ToArray());
+    }
+
+    /// <summary>Grava no adaptador indicado pelas chaves dos valores (o do backup), não no ativo agora.</summary>
     public override void Gravar(IReadOnlyDictionary<string, string?> valores)
     {
-        if (!rede.Existe(guid)) throw new AdaptadorAusenteException();
-        foreach (var p in palavras)
+        var alvos = valores.Keys.Select(AjustesRede.Separar).Select(a => a.Guid).Distinct().ToList();
+        if (alvos.Count == 0) alvos.Add(guid);
+        foreach (var g in alvos)
+            if (!rede.Existe(g)) throw new AdaptadorAusenteException();
+        foreach (var (chave, v) in valores)
         {
-            if (valores.GetValueOrDefault(AjustesRede.Chave(guid, p)) is { } v) rede.DefinirPropriedade(guid, p, v);
+            if (v is null) continue;
+            var (g, palavra) = AjustesRede.Separar(chave);
+            rede.DefinirPropriedade(g, palavra, v);
         }
     }
 }
 
-internal sealed class AjusteDns(IRede rede, string guid) : AjusteBase
+internal sealed class AjusteDns(IRede rede, string guid) : AjusteBase, IAjusteContextual
 {
     private readonly string _chave = AjustesRede.Chave(guid, "dns");
 
@@ -86,10 +119,22 @@ internal sealed class AjusteDns(IRede rede, string guid) : AjusteBase
         return Valores.De((_chave, string.Join(",", rede.LerDns(guid))));
     }
 
+    public IReadOnlyDictionary<string, string?> LerValoresPara(IReadOnlyDictionary<string, string?> referencia)
+    {
+        var chave = referencia.Keys.FirstOrDefault() ?? _chave;
+        var g = AjustesRede.Separar(chave).Guid;
+        if (!rede.Existe(g)) throw new AdaptadorAusenteException();
+        return Valores.De((chave, string.Join(",", rede.LerDns(g))));
+    }
+
+    /// <summary>Grava no adaptador indicado pela chave dos valores (o do backup), não no ativo agora.</summary>
     public override void Gravar(IReadOnlyDictionary<string, string?> valores)
     {
-        if (!rede.Existe(guid)) throw new AdaptadorAusenteException();
-        if (valores.GetValueOrDefault(_chave) is not { } v) return;
-        rede.DefinirDns(guid, v.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+        if (valores.Count == 0) return;
+        var (chave, v) = valores.First();
+        var g = AjustesRede.Separar(chave).Guid;
+        if (!rede.Existe(g)) throw new AdaptadorAusenteException();
+        if (v is null) return;
+        rede.DefinirDns(g, v.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
     }
 }

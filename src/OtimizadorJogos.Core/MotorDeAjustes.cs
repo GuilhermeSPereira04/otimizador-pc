@@ -15,10 +15,24 @@ public class MotorDeAjustes(
 {
     public const string ErroPontoNecessario = "ponto-necessario";
 
-    public IReadOnlyList<EstadoAjuste> Ler() =>
-        catalogo.Where(a => a.SeAplica(hw))
-                .Select(a => new EstadoAjuste(a, a.EstaAplicado(a.LerValores())))
-                .ToList();
+    /// <summary>Um ajuste que falha ao ler é registrado no log e omitido; não derruba a lista inteira.</summary>
+    public IReadOnlyList<EstadoAjuste> Ler()
+    {
+        var lista = new List<EstadoAjuste>();
+        foreach (var a in catalogo)
+        {
+            try
+            {
+                if (!a.SeAplica(hw)) continue;
+                lista.Add(new EstadoAjuste(a, a.EstaAplicado(a.LerValores())));
+            }
+            catch (Exception ex)
+            {
+                log.Registrar($"{a.Id}: não foi possível ler o estado ({ex.Message}); item omitido.");
+            }
+        }
+        return lista;
+    }
 
     public bool TemPontoHoje =>
         armazem.UltimoPonto?.LocalDateTime.Date == relogio.Agora.LocalDateTime.Date;
@@ -56,7 +70,9 @@ public class MotorDeAjustes(
     private void Processar(string id, bool ligar, Acumulador r, Func<IAjuste, bool> confirmarConflito)
     {
         var ajuste = catalogo.FirstOrDefault(a => a.Id == id);
-        if (ajuste == null || !ajuste.SeAplica(hw))
+        // Ajustes contextuais com backup desfazem o alvo registrado, mesmo que o atual não "se aplique" mais.
+        var desfazContextual = !ligar && ajuste is IAjusteContextual && armazem.Obter(id) != null;
+        if (ajuste == null || (!ajuste.SeAplica(hw) && !desfazContextual))
         {
             log.Registrar($"{id}: ignorado (não existe ou não se aplica).");
             r.Ignorados.Add(id);
@@ -77,7 +93,7 @@ public class MotorDeAjustes(
             r.Sucesso.Add(id);
             if (ajuste.ExigeReinicio) r.PrecisaReiniciar = true;
         }
-        catch (AdaptadorAusenteException)
+        catch (AlvoAusenteException)
         {
             var b = armazem.Obter(id);
             if (b != null)
@@ -85,7 +101,7 @@ public class MotorDeAjustes(
                 armazem.Definir(id, b with { Orfao = true });
                 armazem.Salvar();
             }
-            log.Registrar($"{id}: adaptador ausente, backup marcado como órfão.");
+            log.Registrar($"{id}: alvo do backup ausente (adaptador/plano), backup marcado como órfão.");
             r.Ignorados.Add(id);
         }
         catch (Exception ex)
@@ -98,23 +114,36 @@ public class MotorDeAjustes(
     private bool Ligar(IAjuste ajuste)
     {
         var atuais = ajuste.LerValores();
-        if (armazem.Obter(ajuste.Id) == null)
+        // Lido uma única vez: valores que dependem do relógio não podem mudar entre o backup e a gravação.
+        var existente = armazem.Obter(ajuste.Id);
+        // Com backup de ajuste contextual, reaplica no alvo já registrado (plano/adaptador), não no ativo agora.
+        IReadOnlyDictionary<string, string?> otimizados = existente != null && ajuste is IAjusteContextual
+            ? existente.Aplicado
+            : ajuste.ValoresOtimizados;
+        if (existente == null)
         {
             armazem.Definir(ajuste.Id, new Backup(
                 new Dictionary<string, string?>(atuais),
-                new Dictionary<string, string?>(ajuste.ValoresOtimizados),
+                new Dictionary<string, string?>(otimizados),
                 relogio.Agora));
             armazem.Salvar();
         }
-        ajuste.Gravar(ajuste.ValoresOtimizados);
-        log.Registrar($"{ajuste.Id}: ligado. Antes: {Formatar(atuais)}; depois: {Formatar(ajuste.ValoresOtimizados)}");
+        else if (ajuste is not IAjusteContextual && !Valores.Iguais(existente.Aplicado, otimizados))
+        {
+            armazem.Definir(ajuste.Id, existente with { Aplicado = new Dictionary<string, string?>(otimizados) });
+            armazem.Salvar();
+        }
+        ajuste.Gravar(otimizados);
+        log.Registrar($"{ajuste.Id}: ligado. Antes: {Formatar(atuais)}; depois: {Formatar(otimizados)}");
         return true;
     }
 
     private bool Desligar(IAjuste ajuste, Func<IAjuste, bool> confirmarConflito)
     {
         var backup = armazem.Obter(ajuste.Id);
-        var atuais = ajuste.LerValores();
+        var atuais = backup != null && ajuste is IAjusteContextual ctx
+            ? ctx.LerValoresPara(backup.Aplicado)
+            : ajuste.LerValores();
         IReadOnlyDictionary<string, string?> alvo;
 
         if (backup == null)

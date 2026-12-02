@@ -32,7 +32,13 @@ public static class Valores
     }
 }
 
-public class AdaptadorAusenteException : Exception
+/// <summary>O alvo do backup (adaptador de rede, plano de energia...) não existe mais; o backup vira órfão.</summary>
+public class AlvoAusenteException : Exception
+{
+    public AlvoAusenteException(string mensagem) : base(mensagem) { }
+}
+
+public class AdaptadorAusenteException : AlvoAusenteException
 {
     public AdaptadorAusenteException() : base("Adaptador de rede não encontrado.") { }
     public AdaptadorAusenteException(string mensagem) : base(mensagem) { }

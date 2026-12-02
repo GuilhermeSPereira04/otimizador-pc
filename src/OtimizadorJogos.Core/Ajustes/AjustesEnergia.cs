@@ -102,9 +102,12 @@ internal sealed class AjustePlanoEnergia(IComando cmd) : AjusteBase
     private string? PlanoDoApp() => Planos().FirstOrDefault(p => p.Nome == NomePlano).Guid;
 }
 
-internal sealed class AjusteProcessadorMaximo(IComando cmd) : AjusteBase
+internal sealed class AjusteProcessadorMaximo(IComando cmd) : AjusteBase, IAjusteContextual
 {
+    private const string ChavePlano = "plano";
     private static readonly Regex Hex = new(@"0x[0-9a-fA-F]{8}", RegexOptions.Compiled);
+    private static readonly Regex GuidRx = new(
+        @"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}", RegexOptions.Compiled);
 
     public override string Id => "processador-maximo";
     public override string Nome => "Processador sempre a toda velocidade";
@@ -113,34 +116,74 @@ internal sealed class AjusteProcessadorMaximo(IComando cmd) : AjusteBase
     public override Nivel Nivel => Nivel.Agressivo;
     public override bool SeAplica(Hardware hw) => true;
 
-    public override IReadOnlyDictionary<string, string?> ValoresOtimizados { get; } =
-        Valores.De(("procmin", "100"), ("cpmin", "100"));
+    /// <summary>O plano ativo na hora de aplicar fica registrado ("plano"); desfazer escreve nele, não no plano ativo de então.</summary>
+    public override IReadOnlyDictionary<string, string?> ValoresOtimizados =>
+        Valores.De((ChavePlano, PlanoAtivo()), ("procmin", "100"), ("cpmin", "100"));
+
     public override IReadOnlyDictionary<string, string?> ValoresPadraoWindows { get; } =
         Valores.De(("procmin", "5"), ("cpmin", "0"));
 
-    public override IReadOnlyDictionary<string, string?> LerValores() =>
-        Valores.De(("procmin", LerAc("PROCTHROTTLEMIN")), ("cpmin", LerAc("CPMINCORES")));
+    public override IReadOnlyDictionary<string, string?> LerValores() => Ler(PlanoAtivo());
+
+    public IReadOnlyDictionary<string, string?> LerValoresPara(IReadOnlyDictionary<string, string?> referencia)
+    {
+        var plano = referencia.GetValueOrDefault(ChavePlano);
+        if (plano is null) return LerValores();
+        GarantirExiste(plano);
+        return Ler(plano);
+    }
+
+    public override bool EstaAplicado(IReadOnlyDictionary<string, string?> atuais) =>
+        atuais.GetValueOrDefault("procmin") == "100" && atuais.GetValueOrDefault("cpmin") == "100";
 
     public override void Gravar(IReadOnlyDictionary<string, string?> valores)
     {
-        Define("PROCTHROTTLEMIN", valores.GetValueOrDefault("procmin"));
-        Define("CPMINCORES", valores.GetValueOrDefault("cpmin"));
-        cmd.Rodar("powercfg", "/setactive SCHEME_CURRENT");
+        var plano = valores.GetValueOrDefault(ChavePlano);
+        string alvo;
+        bool ehOAtivo;
+        if (plano is null) { alvo = "SCHEME_CURRENT"; ehOAtivo = true; }
+        else
+        {
+            GarantirExiste(plano);
+            alvo = plano;
+            ehOAtivo = PlanoAtivo() == plano;
+        }
+        Define(alvo, "PROCTHROTTLEMIN", valores.GetValueOrDefault("procmin"));
+        Define(alvo, "CPMINCORES", valores.GetValueOrDefault("cpmin"));
+        // Só reativa o plano quando ele é o ativo; escrever num plano inativo não deve trocar de plano.
+        if (ehOAtivo) cmd.Rodar("powercfg", "/setactive SCHEME_CURRENT");
     }
 
-    private void Define(string alias, string? n)
+    private IReadOnlyDictionary<string, string?> Ler(string plano) =>
+        Valores.De((ChavePlano, plano), ("procmin", LerAc(plano, "PROCTHROTTLEMIN")), ("cpmin", LerAc(plano, "CPMINCORES")));
+
+    private string PlanoAtivo()
+    {
+        var g = GuidRx.Match(cmd.Rodar("powercfg", "/getactivescheme"));
+        if (!g.Success) throw new InvalidOperationException("Não foi possível ler o plano de energia ativo.");
+        return g.Value.ToLowerInvariant();
+    }
+
+    private void GarantirExiste(string plano)
+    {
+        var existe = cmd.Rodar("powercfg", "/list").Split('\n')
+            .Any(l => GuidRx.Match(l) is { Success: true } m && m.Value.Equals(plano, StringComparison.OrdinalIgnoreCase));
+        if (!existe) throw new AlvoAusenteException($"O plano de energia {plano} não existe mais.");
+    }
+
+    private void Define(string plano, string alias, string? n)
     {
         if (n is null) return;
-        cmd.Rodar("powercfg", $"/setacvalueindex SCHEME_CURRENT SUB_PROCESSOR {alias} {n}");
+        cmd.Rodar("powercfg", $"/setacvalueindex {plano} SUB_PROCESSOR {alias} {n}");
     }
 
     /// <summary>
     /// A saída é localizada, então não procuramos o texto do índice. As duas últimas linhas com valor
     /// hexadecimal são sempre AC e DC (os limites mín./máx. vêm antes); o AC é o primeiro hex da penúltima.
     /// </summary>
-    private string LerAc(string alias)
+    private string LerAc(string plano, string alias)
     {
-        var saida = cmd.Rodar("powercfg", $"/qh SCHEME_CURRENT SUB_PROCESSOR {alias}");
+        var saida = cmd.Rodar("powercfg", $"/qh {plano} SUB_PROCESSOR {alias}");
         var comHex = saida.Split('\n').Where(l => Hex.IsMatch(l)).ToList();
         if (comHex.Count < 2) throw new InvalidOperationException($"Saída inesperada do powercfg para {alias}.");
         var hex = Hex.Match(comHex[^2]).Value;
