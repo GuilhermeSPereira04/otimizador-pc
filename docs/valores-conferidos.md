@@ -29,6 +29,6 @@ Conferido em 02/12/2026 contra `NvApiDriverSettings.h` do repositório oficial N
 |---|---|---|---|
 | nvidia-desempenho-maximo | `PREFERRED_PSTATE_ID` = `0x1057EB71`; `PREFERRED_PSTATE_PREFER_MAX` = `0x1` | `1` | confere |
 | nvidia-baixa-latencia | `PRERENDERLIMIT_ID` = `0x007BA09E` | `1` | ID confere. O header só nomeia `PRERENDERLIMIT_APP_CONTROLLED` = 0 (padrão), faixa 0..0xFF; não existe constante "On". `1` = limite de 1 quadro (comportamento do "Low Latency: On" do painel, por convenção) |
-| nvidia-cache-shader | `PS_SHADERDISKCACHE_MAX_SIZE_ID` = `0x00AC8497`; faixa `0x0`..`0xFFFFFFFF`; padrão `0x4000` | `10240` | ID confere. **UNVERIFIED: unidade.** O header não declara a unidade; assumido MB (10 GB = 10240), pela convenção do painel e do NvidiaProfileInspector. Deve ser conferido lendo o valor de um perfil real após ajustar o cache para 10 GB no Painel de Controle NVIDIA |
+| nvidia-cache-shader | `PS_SHADERDISKCACHE_MAX_SIZE_ID` = `0x00AC8497`; faixa `0x0`..`0xFFFFFFFF`; padrão `0x4000` | `4294967295` (`0xFFFFFFFF`, "Ilimitado") | ID confere. O header não declara a unidade do tamanho (padrão `0x4000`), então o app não escolhe um tamanho: usa o máximo da faixa, que corresponde a "Ilimitado" no painel e nunca reduz o padrão. O painel deve mostrar "Ilimitado"/"Unlimited" após aplicar (ver roteiro, seção 8) |
 
-Divergências: nenhuma nos IDs. Pendências: unidade do cache de shader e significado exato de PRERENDERLIMIT=1, acima.
+Divergências: nenhuma nos IDs. Pendências: significado exato de PRERENDERLIMIT=1, acima.

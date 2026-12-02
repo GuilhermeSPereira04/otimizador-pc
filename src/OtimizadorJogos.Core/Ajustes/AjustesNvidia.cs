@@ -11,8 +11,11 @@ public static class AjustesNvidia
     public const uint IdPreRenderLimit = 0x007BA09E;
 
     public const uint PstatePreferirMaximo = 1;
-    /// <summary>10 GB em MB. O header não declara a unidade; MB é a convenção do painel e do NvidiaProfileInspector (não verificada).</summary>
-    public const uint CacheShader10Gb = 10240;
+    /// <summary>
+    /// 0xFFFFFFFF = "Ilimitado" (limite máximo da faixa 0..0xFFFFFFFF do header). Evita depender da unidade do tamanho,
+    /// que o header não declara, e nunca reduz o padrão do driver (0x4000).
+    /// </summary>
+    public const uint CacheShaderIlimitado = 0xFFFFFFFF;
     public const uint PreRenderLimitUm = 1;
 
     public static IReadOnlyList<IAjuste> Criar(INvidia nv) =>
@@ -21,9 +24,9 @@ public static class AjustesNvidia
             "Mantém a placa de vídeo NVIDIA nos clocks altos em vez de baixar quando a carga oscila. Ganho: menos quedas de FPS e frametime mais estável. Risco: a placa gasta mais energia e esquenta um pouco mais, mesmo com pouca carga.",
             IdPreferredPstate, PstatePreferirMaximo, null),
 
-        new AjusteNvidia(nv, "nvidia-cache-shader", "NVIDIA: cache de shaders de 10 GB",
-            "Aumenta o espaço em disco que o driver usa para guardar shaders já compilados. Ganho: menos travadas ao entrar em jogos e mapas, porque os shaders não são recompilados. Risco: usa até 10 GB de disco.",
-            IdTamanhoCacheShader, CacheShader10Gb, null),
+        new AjusteNvidia(nv, "nvidia-cache-shader", "NVIDIA: cache de shaders sem limite de tamanho",
+            "Tira o limite de espaço em disco que o driver usa para guardar shaders já compilados (painel NVIDIA: Ilimitado). Ganho: menos travadas ao entrar em jogos e mapas, porque os shaders antigos não são descartados e recompilados. Risco: o cache pode crescer e ocupar vários GB de disco; desfazer volta ao padrão do driver.",
+            IdTamanhoCacheShader, CacheShaderIlimitado, null),
 
         new AjusteNvidia(nv, "nvidia-baixa-latencia", "NVIDIA: modo de baixa latência",
             "Limita a 1 o número de quadros que a CPU prepara antes da placa de vídeo. Ganho: menos atraso entre o clique e a imagem. Risco: pode baixar um pouco o FPS médio em jogos limitados pela CPU.",

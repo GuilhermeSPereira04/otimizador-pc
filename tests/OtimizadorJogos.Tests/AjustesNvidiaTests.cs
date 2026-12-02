@@ -53,11 +53,11 @@ public class AjustesNvidiaTests
         Assert.Equal(0x00AC8497u, AjustesNvidia.IdTamanhoCacheShader);
         Assert.Equal(0x007BA09Eu, AjustesNvidia.IdPreRenderLimit);
         Assert.Equal(1u, AjustesNvidia.PstatePreferirMaximo);
-        Assert.Equal(10240u, AjustesNvidia.CacheShader10Gb);
+        Assert.Equal(0xFFFFFFFFu, AjustesNvidia.CacheShaderIlimitado);
         Assert.Equal(1u, AjustesNvidia.PreRenderLimitUm);
 
         Assert.Equal("1", Ajuste("nvidia-desempenho-maximo").ValoresOtimizados["1057EB71"]);
-        Assert.Equal("10240", Ajuste("nvidia-cache-shader").ValoresOtimizados["00AC8497"]);
+        Assert.Equal("4294967295", Ajuste("nvidia-cache-shader").ValoresOtimizados["00AC8497"]);
         Assert.Equal("1", Ajuste("nvidia-baixa-latencia").ValoresOtimizados["007BA09E"]);
     }
 

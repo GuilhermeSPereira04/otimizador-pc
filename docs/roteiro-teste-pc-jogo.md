@@ -59,8 +59,8 @@ Para cada item da aba "Seguros":
 3. Confira que ficou assim:
    - Gerenciamento de energia = "Preferir desempenho máximo" (Prefer maximum performance).
    - Modo de baixa latência = "Ativado" (On).
-   - Tamanho do cache de shader = "10 GB".
-   - Se o tamanho do cache aparecer diferente de 10 GB, anote o valor exato e avise: a unidade ainda não foi confirmada.
+   - Tamanho do cache de shader = "Ilimitado" (Unlimited).
+   - Se aparecer outro valor, anote-o exatamente e avise.
 4. Desligue os ajustes, aplique e confira que os valores voltaram aos anotados no item 1.
 
 ## 9. Ao final
