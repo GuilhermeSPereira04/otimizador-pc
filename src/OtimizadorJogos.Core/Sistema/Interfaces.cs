@@ -40,3 +40,26 @@ public interface IPontoRestauracao
     /// <summary>Verdadeiro só se o número de pontos de restauração aumentou.</summary>
     bool Criar(string descricao);
 }
+
+/// <summary>Propriedade avançada da placa de rede. Palavra é o RegistryKeyword (não traduzido).</summary>
+public record PropriedadeNic(string Palavra, string Valor);
+
+public interface IRede
+{
+    bool Existe(string guid);
+    IReadOnlyList<PropriedadeNic> LerPropriedades(string guid);
+    void DefinirPropriedade(string guid, string palavra, string valor);
+    /// <summary>Lista vazia quando o DNS é automático.</summary>
+    IReadOnlyList<string> LerDns(string guid);
+    /// <summary>Lista vazia volta para automático.</summary>
+    void DefinirDns(string guid, IReadOnlyList<string> servidores);
+}
+
+public interface INvidia
+{
+    bool Disponivel { get; }
+    /// <summary>Null quando o valor não está definido no perfil global.</summary>
+    uint? LerGlobal(uint settingId);
+    void GravarGlobal(uint settingId, uint valor);
+    void RestaurarPadraoGlobal(uint settingId);
+}
