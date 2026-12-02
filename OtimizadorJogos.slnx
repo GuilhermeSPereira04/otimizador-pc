@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/OtimizadorJogos.App/OtimizadorJogos.App.csproj" />
+    <Project Path="src/OtimizadorJogos.Core/OtimizadorJogos.Core.csproj" />
+    <Project Path="src/OtimizadorJogos.Sistema/OtimizadorJogos.Sistema.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/OtimizadorJogos.Tests/OtimizadorJogos.Tests.csproj" />
+  </Folder>
+</Solution>
