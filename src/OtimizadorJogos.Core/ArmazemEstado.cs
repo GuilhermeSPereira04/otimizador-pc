@@ -48,6 +48,7 @@ public class ArmazemEstado
         {
             var dados = JsonSerializer.Deserialize<Dados>(File.ReadAllText(caminho), Opcoes)
                         ?? throw new JsonException("Conteúdo vazio.");
+            dados.Backups ??= new();
             armazem._dados = dados;
         }
         catch (JsonException)

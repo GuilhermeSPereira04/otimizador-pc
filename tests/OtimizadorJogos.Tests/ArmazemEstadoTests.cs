@@ -13,6 +13,18 @@ public class ArmazemEstadoTests : IDisposable
     }
 
     [Fact]
+    public void Carregar_BackupsNulo_TrataComoVazio()
+    {
+        Directory.CreateDirectory(_pasta);
+        File.WriteAllText(Caminho, "{\"Backups\": null}");
+        var a = ArmazemEstado.Carregar(Caminho, out var aviso);
+        Assert.Null(aviso);
+        Assert.Empty(a.Ids);
+        a.Definir("x", new Backup(new(), new(), DateTimeOffset.UnixEpoch));
+        Assert.Single(a.Ids);
+    }
+
+    [Fact]
     public void Carregar_ArquivoAusente_ComecaVazio()
     {
         var a = ArmazemEstado.Carregar(Caminho, out var aviso);
