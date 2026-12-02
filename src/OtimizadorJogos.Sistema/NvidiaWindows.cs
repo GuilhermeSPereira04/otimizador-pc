@@ -133,8 +133,9 @@ public class NvidiaWindows : INvidia
         }
         catch (Exception e)
         {
+            // Só "não definido" vira null; falha de leitura sobe, para não virar falso conflito ou backup Original=null.
             _log?.Registrar($"NVAPI LerGlobal({settingId:X8}) falhou: {e.Message}");
-            return null;
+            throw;
         }
     }
 
