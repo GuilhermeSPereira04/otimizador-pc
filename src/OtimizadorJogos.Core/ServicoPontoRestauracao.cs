@@ -10,6 +10,8 @@ public class ServicoPontoRestauracao(IPontoRestauracao sistema, IRegistro reg, A
     private const string ChaveFrequencia = @"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\SystemRestore";
     private const string NomeFrequencia = "SystemRestorePointCreationFrequency";
 
+    public DateTimeOffset? UltimoPonto => armazem.UltimoPonto;
+
     public ResultadoPonto Criar(bool ligarProtecaoSeNecessario)
     {
         if (!sistema.ProtecaoLigada())
