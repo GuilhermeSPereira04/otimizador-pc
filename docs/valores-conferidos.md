@@ -20,3 +20,15 @@ Conferência feita só com `reg query` (somente leitura), em 02/12/2026. Valor a
 Nenhuma. Todos os caminhos e nomes da tabela do plano conferem; a tabela e os padrões não precisaram de ajuste.
 
 Observação: em `game-dvr`, `AppCaptureEnabled` está `dword:1` aqui, mas o padrão do spec é `null` (apagar), o que é válido (Windows trata ausente como ligado).
+
+## NVIDIA (NvApiDriverSettings.h)
+
+Conferido em 02/12/2026 contra `NvApiDriverSettings.h` do repositório oficial NVIDIA/nvapi (branch main, baixado fora do repositório do projeto, só lido).
+
+| Ajuste | Constante no header | Valor usado | Situação |
+|---|---|---|---|
+| nvidia-desempenho-maximo | `PREFERRED_PSTATE_ID` = `0x1057EB71`; `PREFERRED_PSTATE_PREFER_MAX` = `0x1` | `1` | confere |
+| nvidia-baixa-latencia | `PRERENDERLIMIT_ID` = `0x007BA09E` | `1` | ID confere. O header só nomeia `PRERENDERLIMIT_APP_CONTROLLED` = 0 (padrão), faixa 0..0xFF; não existe constante "On". `1` = limite de 1 quadro (comportamento do "Low Latency: On" do painel, por convenção) |
+| nvidia-cache-shader | `PS_SHADERDISKCACHE_MAX_SIZE_ID` = `0x00AC8497`; faixa `0x0`..`0xFFFFFFFF`; padrão `0x4000` | `10240` | ID confere. **UNVERIFIED: unidade.** O header não declara a unidade; assumido MB (10 GB = 10240), pela convenção do painel e do NvidiaProfileInspector. Deve ser conferido lendo o valor de um perfil real após ajustar o cache para 10 GB no Painel de Controle NVIDIA |
+
+Divergências: nenhuma nos IDs. Pendências: unidade do cache de shader e significado exato de PRERENDERLIMIT=1, acima.
