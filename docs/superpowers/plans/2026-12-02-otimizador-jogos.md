@@ -61,7 +61,7 @@ docs/roteiro-teste-pc-jogo.md
 
 ---
 
-### Tarefa 1: Solução, git e modelos base
+### Task 1: Solução, git e modelos base
 
 **Files:**
 - Create: `.gitignore`, `OtimizadorJogos.sln`, os 4 `.csproj`, `src/OtimizadorJogos.Core/Modelos.cs`, `IAjuste.cs`, `Sistema/Interfaces.cs`, `ValorRegistro.cs`
@@ -118,7 +118,7 @@ docs/roteiro-teste-pc-jogo.md
 
 ---
 
-### Tarefa 2: ArmazemEstado (estado.json)
+### Task 2: ArmazemEstado (estado.json)
 
 **Files:**
 - Create: `src/OtimizadorJogos.Core/ArmazemEstado.cs`
@@ -147,7 +147,7 @@ docs/roteiro-teste-pc-jogo.md
 
 ---
 
-### Tarefa 3: MotorDeAjustes
+### Task 3: MotorDeAjustes
 
 **Files:**
 - Create: `src/OtimizadorJogos.Core/MotorDeAjustes.cs`
@@ -203,7 +203,7 @@ docs/roteiro-teste-pc-jogo.md
 
 ---
 
-### Tarefa 4: Ponto de restauração
+### Task 4: Ponto de restauração
 
 **Files:**
 - Create: `src/OtimizadorJogos.Core/ServicoPontoRestauracao.cs`
@@ -241,7 +241,7 @@ docs/roteiro-teste-pc-jogo.md
 
 ---
 
-### Tarefa 5: Ajustes de registro (catálogo principal)
+### Task 5: Ajustes de registro (catálogo principal)
 
 **Files:**
 - Create: `src/OtimizadorJogos.Core/Ajustes/AjusteRegistro.cs` e `CatalogoRegistro.cs`
@@ -288,7 +288,7 @@ docs/roteiro-teste-pc-jogo.md
 
 ---
 
-### Tarefa 6: Energia, serviços e BCD
+### Task 6: Energia, serviços e BCD
 
 **Files:**
 - Create: `src/OtimizadorJogos.Core/Ajustes/AjustesEnergia.cs`, `AjustesServicos.cs` e `AjustesBcd.cs`
@@ -357,7 +357,7 @@ docs/roteiro-teste-pc-jogo.md
 
 ---
 
-### Tarefa 7: Rede (NIC e DNS)
+### Task 7: Rede (NIC e DNS)
 
 **Files:**
 - Create: `src/OtimizadorJogos.Core/Ajustes/AjustesRede.cs`
@@ -403,7 +403,7 @@ docs/roteiro-teste-pc-jogo.md
 
 ---
 
-### Tarefa 8: NVIDIA
+### Task 8: NVIDIA
 
 **Files:**
 - Create: `src/OtimizadorJogos.Core/Ajustes/AjustesNvidia.cs`
@@ -441,7 +441,7 @@ docs/roteiro-teste-pc-jogo.md
 
 ---
 
-### Tarefa 9: Inicialização, temporários e catálogo completo
+### Task 9: Inicialização, temporários e catálogo completo
 
 **Files:**
 - Create: `src/OtimizadorJogos.Core/Ajustes/Inicializacao.cs`, `LimpadorTemporarios.cs` e `Catalogo.cs`
@@ -488,7 +488,7 @@ docs/roteiro-teste-pc-jogo.md
 
 ---
 
-### Tarefa 10: Verificações e dicas
+### Task 10: Verificações e dicas
 
 **Files:**
 - Create: `src/OtimizadorJogos.Core/Verificacoes.cs`
@@ -529,7 +529,7 @@ docs/roteiro-teste-pc-jogo.md
 
 ---
 
-### Tarefa 11: Implementações reais — registro, comandos, serviços, ponto de restauração, log
+### Task 11: Implementações reais — registro, comandos, serviços, ponto de restauração, log
 
 **Files:**
 - Create: `src/OtimizadorJogos.Sistema/RegistroWindows.cs`, `ComandoWindows.cs`, `ServicosWindows.cs`, `PontoRestauracaoWindows.cs`, `LogArquivo.cs` e `RelogioSistema.cs`
@@ -568,7 +568,7 @@ docs/roteiro-teste-pc-jogo.md
 
 ---
 
-### Tarefa 12: Implementações reais — detecção de hardware, rede, NVIDIA, dados de verificação
+### Task 12: Implementações reais — detecção de hardware, rede, NVIDIA, dados de verificação
 
 **Files:**
 - Create: `src/OtimizadorJogos.Sistema/DetectorHardware.cs`, `RedeWindows.cs`, `NvidiaWindows.cs` e `ColetorDadosSistema.cs`
@@ -617,7 +617,7 @@ docs/roteiro-teste-pc-jogo.md
 
 ---
 
-### Tarefa 13: ViewModel principal
+### Task 13: ViewModel principal
 
 **Files:**
 - Create: `src/OtimizadorJogos.Core/ViewModels/PrincipalViewModel.cs`, `ItemAjusteViewModel.cs`, `IDialogos.cs` e `Comando.cs` (ICommand simples)
@@ -667,7 +667,7 @@ docs/roteiro-teste-pc-jogo.md
 
 ---
 
-### Tarefa 14: Janela WPF, montagem e publicação
+### Task 14: Janela WPF, montagem e publicação
 
 **Files:**
 - Create: `src/OtimizadorJogos.App/App.xaml(.cs)`, `MainWindow.xaml(.cs)`, `DialogosWpf.cs`, `app.manifest`
